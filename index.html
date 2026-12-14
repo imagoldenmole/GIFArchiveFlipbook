@@ -119,9 +119,32 @@ main{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;
  header .t{font-size:19px}
  .hint{display:none}
 }
+
+/* Keep the title clearly above the book, below the top tape edge. */
+header{position:relative;z-index:60;flex:none;padding:38px 28px 16px;}
+@media(max-width:600px){header{padding:29px 16px 12px}}
+
+/* edge-to-edge GIF masking-tape frame */
+.gif-tape{position:fixed;inset:0;z-index:50;pointer-events:none;--tape-size:22px}
+.gif-tape .tape-side{position:absolute;display:flex;overflow:hidden;background:transparent;padding:0;gap:0}
+.gif-tape .tape-side img{display:block;flex:0 0 42px;width:42px;height:var(--tape-size);object-fit:cover;opacity:1;pointer-events:auto;cursor:pointer;transition:filter .15s,transform .15s}
+.gif-tape .tape-side img:hover{filter:brightness(1.18);transform:scale(1.12);position:relative;z-index:2}
+.gif-tape .tape-side img:focus-visible{outline:2px solid #111;outline-offset:-2px}
+.gif-tape .top,.gif-tape .bottom{left:0;right:0;height:var(--tape-size);flex-direction:row}
+.gif-tape .top{top:0}.gif-tape .bottom{bottom:0}
+.gif-tape .left,.gif-tape .right{top:var(--tape-size);bottom:var(--tape-size);width:var(--tape-size);flex-direction:column}
+.gif-tape .left{left:0}.gif-tape .right{right:0}
+.gif-tape .left img,.gif-tape .right img{flex-basis:42px;width:var(--tape-size);height:42px}
+@media(max-width:600px){.gif-tape{--tape-size:16px}.gif-tape .tape-side img{flex-basis:30px;width:30px;height:var(--tape-size)}.gif-tape .left img,.gif-tape .right img{flex-basis:30px;width:var(--tape-size);height:30px}}
+@media(prefers-reduced-motion:reduce){.gif-tape img{animation:none!important}}
+
 </style>
 </head>
 <body>
+<div class="gif-tape" id="gifTape" aria-label="GIF 페이지 바로가기">
+ <div class="tape-side top"></div><div class="tape-side right"></div>
+ <div class="tape-side bottom"></div><div class="tape-side left"></div>
+</div>
 <header><span class="t" id="title" aria-label="GIF Archive Flipbook"></span><div class="r"><span id="count"></span></div></header>
 <main><div class="shelf">
  <div class="book" id="book" tabindex="0" aria-label="GIF 플립북. 좌우 화살표 키로 넘깁니다.">
@@ -150,6 +173,7 @@ const REFS=[
  {t:'The Web Museum – 1999',m:'Jonah Brucker-Cohen · coin-operated.com',u:'https://www.coin-operated.com/2010/05/01/the-web-museum-1999/'},
 ];
 const eraOf=k=>ERAS.find(e=>e.k===k);
+window.ENTRIES=window.ENTRIES.filter(entry=>!(entry.year==="1967"&&entry.era==="1940s-1980s"));
 window.ENTRIES.forEach((entry,index)=>{entry.n=index+1});
 const D=[{cover:true},...window.ENTRIES,{ref:true}],N=D.length;
 const $=id=>document.getElementById(id);
@@ -297,6 +321,28 @@ let ci=0;const sp=s=>[...s].map(c=>`<span class="c" aria-hidden="true" style="--
 });
 'GIF Archive Flipbook'.split('').forEach((c,i)=>{const s=document.createElement('span');s.textContent=c;s.setAttribute('aria-hidden','true');s.style.setProperty('--i',i<3?i:i-3);if(i<3)s.className='g';$('title').appendChild(s)});
 idle();book.focus({preventScroll:true});
+
+// Build a flush perimeter strip using only the archive GIFs; no paper/tape backing.
+const tapeFiles=window.ENTRIES.map(e=>e.file);
+const tapeSides=document.querySelectorAll('#gifTape .tape-side');
+tapeSides.forEach((side,sideIndex)=>{
+  const vertical=side.classList.contains('left')||side.classList.contains('right');
+  const count=Math.ceil((vertical?innerHeight:innerWidth)/(vertical?34:34))+3;
+  for(let i=0;i<count;i++){
+    const entryIndex=(i+(sideIndex*17))%tapeFiles.length;
+    const file=tapeFiles[entryIndex];
+    const img=document.createElement('img');
+    img.src='gifs/'+encodeURI(file);img.alt='';img.loading='lazy';
+    img.setAttribute('role','button');
+    img.setAttribute('tabindex','0');
+    img.setAttribute('aria-label',`GIF ${entryIndex+1} 페이지로 이동`);
+    const go=()=>flipTo(entryIndex+1); // D[0] is the cover; entries begin at D[1].
+    img.addEventListener('click',go);
+    img.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+    img.onerror=()=>img.remove();
+    side.appendChild(img);
+  }
+});
 </script>
 </body>
 </html>
