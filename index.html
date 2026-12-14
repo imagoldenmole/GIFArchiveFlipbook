@@ -80,6 +80,16 @@ main{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;
 .cap b{font-weight:700}
 .cap .no{font-family:var(--fat);font-size:1.5em;letter-spacing:-.03em;line-height:1}
 .note{padding:6% 8% 6% 9%;font-family:var(--sans);font-size:.92em;line-height:1.55;color:#222}
+.refp{padding:6% 8% 6% 9%;font-family:var(--sans);color:#111;display:flex;flex-direction:column}
+.refp h3{font-weight:700;font-size:1.15em;letter-spacing:-.01em;margin-bottom:1.1em}
+.refp ol{list-style:none;display:flex;flex-direction:column;gap:1.25em}
+.refp a{display:flex;gap:1em;color:inherit;text-decoration:none}
+.refp .n{font-family:var(--fat);font-size:.95em;letter-spacing:-.03em;color:#a3a3a3;padding-top:.15em;flex:none}
+.refp .b{display:flex;flex-direction:column;gap:.15em;min-width:0}
+.refp b{font-weight:700;font-size:1.02em;line-height:1.35}
+.refp em{font-style:normal;color:#777;font-size:.88em}
+.refp u{font-size:.84em;color:#999;text-underline-offset:2px;overflow-wrap:break-word;line-height:1.4}
+.refp a:hover u,.refp a:focus-visible u{color:#000}
 .note h3{font-family:var(--sans);font-weight:700;font-size:1.15em;letter-spacing:-.01em;margin-bottom:.9em;color:#000}
 .note p{margin-bottom:.8em;max-width:30em;word-break:keep-all}
 .miss{font-size:.9em;color:#888;text-align:center;line-height:1.4;padding:1em;word-break:break-all}
@@ -126,8 +136,13 @@ const ERAS=[
  {k:'2001-2009',lab:'2001–09',ch:'커뮤니티 짤방 & 픽셀 아바타'},
  {k:'2010-2019',lab:'2010–19',ch:'GIPHY·Tenor 리액션'},
  {k:'2020-2026',lab:'2020–26',ch:'숏폼 & UGC 3D·AI'}];
+const REFS=[
+ {t:'The Web Museum – 1999',m:'Jonah Brucker-Cohen · coin-operated.com',u:'https://www.coin-operated.com/2010/05/01/the-web-museum-1999/'},
+ {t:'Old school early 2000’s Gifs',m:'thresholdprod · PBase',u:'https://www.pbase.com/thresholdprod/gif&page=2'},
+ {t:'네이버 블로그 · designer_hyosin',m:'Naver Blog',u:'https://blog.naver.com/designer_hyosin/223559273047'},
+ {t:'The Geocities Gallery',m:'restorativland',u:'https://geocities.restorativland.org/'}];
 const eraOf=k=>ERAS.find(e=>e.k===k);
-const D=[{cover:true},...window.ENTRIES],N=D.length;
+const D=[{cover:true},...window.ENTRIES,{ref:true}],N=D.length;
 const $=id=>document.getElementById(id);
 const book=$('book'),leaf=$('leaf');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -139,7 +154,8 @@ function blackPage(i){return `<div class="wr b">${blackRaw(i)}<i class="sp"></i>
 function blackRaw(i){
   if(i<0||i>=N) return '<div class="blk" style="height:100%"></div>';
   const e=D[i];
-  if(e.cover) return `<div class="blk yb cv"><div class="era">1940s – 2026</div><div class="yr">GIF</div><div class="desc">Archive Flipbook<br>${N-1} entries · ${ERAS.length} chapters</div></div>`.replace('class="blk yb cv"','class="blk yb cv" style="height:100%"');
+  if(e.cover) return `<div class="blk yb cv"><div class="era">1940s – 2026</div><div class="yr">GIF</div><div class="desc">Archive Flipbook<br>${N-2} entries · ${ERAS.length} chapters</div></div>`.replace('class="blk yb cv"','class="blk yb cv" style="height:100%"');
+  if(e.ref) return `<div class="blk yb cv" style="height:100%"><div class="era">References</div><div class="yr">REF</div><div class="desc">GIF 조사와 큐레이션에 참고한 웹 자료<br>${REFS.length} sources</div></div>`;
   const E=eraOf(e.era);
   return `<div class="blk yb" style="height:100%"><div class="era">${esc(E.lab)} · ${esc(E.ch)}</div>
    <div class="yr ${e.year.length>4?'s':''}">${esc(e.year)}</div><p class="desc">${esc(e.desc)}</p></div>`;
@@ -153,6 +169,7 @@ function whiteRaw(i){
    <p>종이책은 책장을 넘기는 큰 움직임이 가능하지만, 인쇄된 이미지는 멈춰 있다. 웹의 GIF는 프레임이 끝없이 순환하지만, 책의 두께와 물성이 없다.</p>
    <p>이 플립북은 두 가지 시간을 한 화면에 둔다. 책장을 넘기는 서사적 시간, 그리고 페이지 위에서 영원히 반복되는 GIF의 시간.</p>
    <p>1940년대의 원전 클립부터 2026년의 리액션 GIF까지, 연대순으로 엮었다.</p></div>`;
+  if(e.ref) return `<div class="wht refp" style="height:100%"><h3>참고 자료</h3><ol>${REFS.map((r,k)=>`<li><a href="${esc(r.u)}" target="_blank" rel="noopener noreferrer"><span class="n">${String(k+1).padStart(2,'0')}</span><span class="b"><b>${esc(r.t)}</b><em>${esc(r.m)}</em><u>${esc(r.u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'')).replace(/\//g,'/<wbr>')}</u></span></a></li>`).join('')}</ol></div>`;
   const all=[e.file,...e.alts],multi=all.length>1;
   const err="this.replaceWith(Object.assign(document.createElement('div'),{className:'miss',textContent:'gifs 폴더에서 '+this.alt+' 파일을 찾을 수 없습니다. index.html과 같은 위치에 gifs 폴더를 두세요.'}))";
   const imgs=all.map(f=>`<img src="gifs/${encodeURI(f)}" alt="${esc(f)}" onerror="${err}" onload="if(this.naturalWidth<260)this.classList.add('px')">`).join('');
@@ -201,13 +218,13 @@ function thickness(){
   book.style.setProperty('--stk','11%');
 }
 function ui(){
-  $('count').textContent=s?`${s} / ${N-1}`:'';
-  const cur=s?D[s].era:'cover';
+  $('count').textContent=s?(D[s].ref?'REF':`${s} / ${N-2}`):'';
+  const cur=s?(D[s].ref?'ref':D[s].era):'cover';
   document.querySelectorAll('.tabs button').forEach(t=>t.setAttribute('aria-current',t.dataset.k===cur));
 }
 function idle(){
   setPages(s,s+1);$('pr').classList.toggle('mask',!!(D[s]&&D[s].dark));simpleLeaf(s,s+1);setAngle(0);thickness();ui();
-  const n=D[s+2];if(n&&!n.cover){const im=new Image();im.src='gifs/'+encodeURI(n.file)}
+  const n=D[s+2];if(n&&n.file){const im=new Image();im.src='gifs/'+encodeURI(n.file)}
 }
 function prepare(t){
   $('pr').classList.remove('mask');
@@ -232,7 +249,7 @@ const next=()=>flipTo(s+1),prev=()=>flipTo(s-1);
 
 let drag=null;
 book.addEventListener('pointerdown',e=>{
-  if(busy)return;
+  if(busy||e.target.closest('a'))return;
   const r=$('pl').parentNode.getBoundingClientRect(),x=e.clientX-r.left;
   const d=x>r.width/2?1:-1,t=s+d;
   if(x<0||x>r.width||t<0||t>=N)return;
@@ -264,7 +281,7 @@ addEventListener('keydown',e=>{
 });
 
 let ci=0;const sp=s=>[...s].map(c=>`<span class="c" aria-hidden="true" style="--i:${ci++}">${c}</span>`).join('');
-[{k:'cover',lab:'표지',at:0},...ERAS.map(E=>({k:E.k,lab:E.lab,at:D.findIndex(x=>x.era===E.k),ch:E.ch}))].forEach(E=>{
+[{k:'cover',lab:'표지',at:0},...ERAS.map(E=>({k:E.k,lab:E.lab,at:D.findIndex(x=>x.era===E.k),ch:E.ch})),{k:'ref',lab:'참고 자료',at:N-1}].forEach(E=>{
   const b=document.createElement('button');b.dataset.k=E.k;if(E.ch)b.title=E.ch;
   b.setAttribute('aria-label',E.lab);b.innerHTML=`<span class="lab">${sp(E.lab)}</span><i>${sp(String(E.at).padStart(3,'0'))}</i>`;
   b.onclick=()=>flipTo(E.at);$('tabs').appendChild(b);
