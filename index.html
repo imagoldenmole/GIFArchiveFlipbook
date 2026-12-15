@@ -61,7 +61,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;
 .yb .era{color:#9a9a9a;font-size:.95em}
 .yb .yr{font-family:var(--fat);font-size:7.2em;line-height:.9;letter-spacing:-.05em;margin:auto 0 .5em -.04em;white-space:nowrap}
 .yb .yr.s{font-size:5.8em}
-.yb .desc{font-family:var(--serif);font-size:1em;line-height:1.75;color:#d6d6d6;max-height:none}
+.yb .desc{font-family:var(--serif);font-size:1em;line-height:1.9;color:#d6d6d6;max-height:none;max-width:24em}
 .yb.cv .yr{font-size:10.5em;margin-bottom:.1em}
 /* white page */
 .wp{height:100%;display:flex;flex-direction:column;padding:4.5%;gap:2.5%}
@@ -112,7 +112,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;
  .tabs{width:min(100%,820px);flex-direction:row;flex-wrap:nowrap;gap:18px;font-size:12px;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:2px 4px 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
  .tabs::-webkit-scrollbar{display:none}
  .tabs button{flex:none;padding:4px 0}
- .yb .desc{font-size:.9em;line-height:1.55;max-height:none}
+ .yb .desc{font-size:.9em;line-height:1.9;max-height:none}
 }
 @media(max-width:600px){
  header{padding:13px 16px}
@@ -154,7 +154,7 @@ header{position:relative;z-index:60;flex:none;padding:38px 28px 16px;pointer-eve
   .yb{padding:7% 8% 6%;min-height:0;overflow:hidden}
   .yb .era{flex:0 0 auto;overflow-wrap:anywhere}
   .yb .yr{flex:0 0 auto;margin:auto 0 .5em -.04em;white-space:nowrap}
-  .yb .desc{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;word-break:normal;line-height:1.75}
+  .yb .desc{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;word-break:normal;line-height:1.9}
   .wp{padding:4.5%;gap:2.5%}
   .cap{font-size:.95em;gap:6px;line-height:normal}
   .cap .no{font-size:1.5em;white-space:nowrap}
@@ -175,6 +175,9 @@ header{position:relative;z-index:60;flex:none;padding:38px 28px 16px;pointer-eve
 .book,.book *,.gif-tape,.gif-tape *{-webkit-touch-callout:none}
 .book img,.gif-tape img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .book img{pointer-events:none}
+/* very long text on phones: soft fade at the bottom while there is more to scroll */
+.yb .desc.scrolls{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.yb .desc.scrolls.end{-webkit-mask-image:none;mask-image:none}
 </style>
 </head>
 <body>
@@ -247,22 +250,35 @@ function whiteRaw(i){
 }
 const pageW=()=>$('pr').offsetWidth;
 
-/* keep the description inside the black page (book size unchanged):
-   tighten line-height -> pull the year up beside the era label -> shrink year -> shrink text */
+/* Black-page text box. Line-height ratio is never changed.
+   phones: year row pulled to the top, text size = largest that fits (scrolls only if even the smallest does not)
+   desktop: only if text overflows -> pull year up, shrink year, then text */
 function fitText(root){
+  const mob=matchMedia('(max-width:600px)').matches;
   (root||document).querySelectorAll('.yb:not(.cv)').forEach(y=>{
     const d=y.querySelector('.desc'),yr=y.querySelector('.yr');if(!d||!yr)return;
-    y.classList.remove('tight');d.style.lineHeight='';d.style.fontSize='';yr.style.fontSize='';
+    d.classList.remove('scrolls','end');y.classList.remove('tight');d.style.fontSize='';yr.style.fontSize='';d.style.lineHeight='';
     const over=()=>y.scrollHeight>y.clientHeight+1||d.scrollHeight>d.clientHeight+1||yr.scrollWidth>y.clientWidth*.92;
+    if(mob){
+      y.classList.add('tight');
+      const base=parseFloat(getComputedStyle(y).fontSize);
+      yr.style.fontSize=(base*3.4).toFixed(1)+'px';
+      const hh=()=>d.scrollHeight>d.clientHeight+1||y.scrollHeight>y.clientHeight+1;
+      let lo=base*.9,hi=base*1.4;d.style.fontSize=hi.toFixed(2)+'px';
+      if(!hh())return;
+      for(let i=0;i<9;i++){const m=(lo+hi)/2;d.style.fontSize=m.toFixed(2)+'px';hh()?hi=m:lo=m}
+      d.style.fontSize=lo.toFixed(2)+'px';
+      const sc=hh();d.classList.toggle('scrolls',sc);d.classList.remove('end');
+      if(sc&&!d._sc){d._sc=1;d.addEventListener('scroll',()=>d.classList.toggle('end',d.scrollTop+d.clientHeight>=d.scrollHeight-2),{passive:true})}
+      return;
+    }
     if(!over())return;
-    const lh=v=>{for(let x=v;x>=1.34&&over();x-=.04)d.style.lineHeight=x.toFixed(2)};
-    lh(1.6);if(!over())return;
     y.classList.add('tight');if(!over())return;
     const yf=parseFloat(getComputedStyle(yr).fontSize);
     for(let k=.92;k>=.55&&over();k-=.06)yr.style.fontSize=(yf*k).toFixed(1)+'px';
-    if(!over())return;lh(1.5);
+    if(!over())return;
     const df=parseFloat(getComputedStyle(d).fontSize);
-    for(let k=.96;k>=.76&&over();k-=.03)d.style.fontSize=(df*k).toFixed(2)+'px';
+    for(let k=.96;k>=.78&&over();k-=.03)d.style.fontSize=(df*k).toFixed(2)+'px';
   });
 }
 function setPages(L,R){ $('pl').innerHTML=blackPage(L); $('pr').innerHTML=whitePage(R); fitText($('pl')); }
