@@ -171,6 +171,10 @@ header{position:relative;z-index:60;flex:none;padding:38px 28px 16px;pointer-eve
 .yb.tight .yr{order:0;margin:0 0 .4em -.04em;flex:0 0 auto}
 .yb.tight .era{order:1;flex:1 1 4em;min-width:0;font-size:.82em;line-height:1.3;margin:0}
 .yb.tight .desc{order:2;flex:1 1 100%}
+/* no long-press 'save image' sheet while flipping pages */
+.book,.book *,.gif-tape,.gif-tape *{-webkit-touch-callout:none}
+.book img,.gif-tape img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.book img{pointer-events:none}
 </style>
 </head>
 <body>
@@ -307,6 +311,8 @@ function ui(){
   document.querySelectorAll('.tabs button').forEach(t=>t.setAttribute('aria-current',t.dataset.k===cur));
 }
 addEventListener('resize',()=>fitText(document));
+['contextmenu','dragstart','selectstart'].forEach(ev=>book.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.gif-tape'))e.preventDefault()});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitText(document));
 function idle(){
   setPages(s,s+1);$('pr').classList.toggle('mask',!!(D[s]&&D[s].dark));simpleLeaf(s,s+1);setAngle(0);thickness();ui();
