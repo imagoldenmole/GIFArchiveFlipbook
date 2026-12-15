@@ -167,9 +167,12 @@ header{position:relative;z-index:60;flex:none;padding:38px 28px 16px;pointer-eve
   header{padding-top:22px}
 }
 
-.yb.tight{padding-top:4.5%;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:baseline;column-gap:.55em}
-.yb.tight .yr{order:0;margin:0 0 .4em -.04em;flex:0 0 auto}
-.yb.tight .era{order:1;flex:1 1 4em;min-width:0;font-size:.82em;line-height:1.3;margin:0}
+.yb.tight{padding-top:4.5%;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center;column-gap:.6em;row-gap:.5em}
+.yb.tight .yr{order:0;margin:0 0 0 -.04em;flex:0 0 auto}
+.yb.tight .era{order:1;flex:1 1 4em;min-width:0;display:flex;flex-direction:column;gap:.18em;font-size:.8em;line-height:1.25;margin:0;padding-left:.7em;border-left:1px solid rgba(255,255,255,.28)}
+.yb.tight .era .ep{color:#fff;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.yb.tight .era .dot{display:none}
+.yb.tight .era .ec{color:#a6a6a6;word-break:keep-all;overflow-wrap:normal;text-wrap:balance}
 .yb.tight .desc{order:2;flex:1 1 100%}
 /* no long-press 'save image' sheet while flipping pages */
 .book,.book *,.gif-tape,.gif-tape *{-webkit-touch-callout:none}
@@ -178,6 +181,10 @@ header{position:relative;z-index:60;flex:none;padding:38px 28px 16px;pointer-eve
 /* very long text on phones: soft fade at the bottom while there is more to scroll */
 .yb .desc.scrolls{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 .yb .desc.scrolls.end{-webkit-mask-image:none;mask-image:none}
+/* long text on phones: drag up/down inside the text to read the rest; thin bar shows position */
+.yb{position:relative}
+.yb .desc.scrolls{touch-action:none;cursor:ns-resize}
+.yb .sbar{position:absolute;right:3.2%;width:2px;border-radius:2px;background:rgba(255,255,255,.6);pointer-events:none}
 </style>
 </head>
 <body>
@@ -228,7 +235,7 @@ function blackRaw(i){
   if(e.cover) return `<div class="blk yb cv"><div class="era">1940s – 2026</div><div class="yr">GIF</div><div class="desc">Archive Flipbook<br>${N-2} entries · ${ERAS.length} chapters</div></div>`.replace('class="blk yb cv"','class="blk yb cv" style="height:100%"');
   if(e.ref) return `<div class="blk yb cv" style="height:100%"><div class="era">References</div><div class="yr">REF</div><div class="desc">GIF 조사와 큐레이션에 참고한 웹 자료<br>${REFS.length} sources</div></div>`;
   const E=eraOf(e.era);
-  return `<div class="blk yb" style="height:100%"><div class="era">${esc(E.lab)} · ${esc(E.ch)}</div>
+  return `<div class="blk yb" style="height:100%"><div class="era"><span class="ep">${esc(E.lab)}</span><span class="dot"> · </span><span class="ec">${esc(E.ch)}</span></div>
    <div class="yr ${e.year.length>4?'s':''}">${esc(e.year)}</div><p class="desc">${esc(e.desc)}</p></div>`;
 }
 // white page (right / front of leaf)
@@ -257,7 +264,7 @@ function fitText(root){
   const mob=matchMedia('(max-width:600px)').matches;
   (root||document).querySelectorAll('.yb:not(.cv)').forEach(y=>{
     const d=y.querySelector('.desc'),yr=y.querySelector('.yr');if(!d||!yr)return;
-    d.classList.remove('scrolls','end');y.classList.remove('tight');d.style.fontSize='';yr.style.fontSize='';d.style.lineHeight='';
+    d.classList.remove('scrolls','end');const ob=y.querySelector('.sbar');if(ob)ob.remove();y.classList.remove('tight');d.style.maxHeight='';d.style.overflowY='';d.style.fontSize='';yr.style.fontSize='';d.style.lineHeight='';
     const over=()=>y.scrollHeight>y.clientHeight+1||d.scrollHeight>d.clientHeight+1||yr.scrollWidth>y.clientWidth*.92;
     if(mob){
       y.classList.add('tight');
@@ -268,8 +275,18 @@ function fitText(root){
       if(!hh())return;
       for(let i=0;i<9;i++){const m=(lo+hi)/2;d.style.fontSize=m.toFixed(2)+'px';hh()?hi=m:lo=m}
       d.style.fontSize=lo.toFixed(2)+'px';
-      const sc=hh();d.classList.toggle('scrolls',sc);d.classList.remove('end');
-      if(sc&&!d._sc){d._sc=1;d.addEventListener('scroll',()=>d.classList.toggle('end',d.scrollTop+d.clientHeight>=d.scrollHeight-2),{passive:true})}
+      const sc=hh();
+      if(sc){const avail=y.clientHeight-d.offsetTop-parseFloat(getComputedStyle(y).paddingBottom);d.style.maxHeight=Math.max(48,avail).toFixed(1)+'px';d.style.overflowY='auto'}
+      d.classList.toggle('scrolls',sc);d.classList.remove('end');
+      let bar=y.querySelector('.sbar');
+      if(sc){
+        if(!bar){bar=document.createElement('i');bar.className='sbar';y.appendChild(bar)}
+        const upd=()=>{const tr=d.clientHeight,sh=d.scrollHeight,mx=sh-tr,th=Math.max(16,tr*tr/sh);
+          bar.style.height=th+'px';bar.style.top=(d.offsetTop+(tr-th)*(mx>0?d.scrollTop/mx:0))+'px';
+          d.classList.toggle('end',d.scrollTop+tr>=sh-2)};
+        d._upd=upd;upd();
+        if(!d._sc){d._sc=1;d.addEventListener('scroll',()=>d._upd&&d._upd(),{passive:true})}
+      }else if(bar)bar.remove();
       return;
     }
     if(!over())return;
@@ -362,6 +379,7 @@ book.addEventListener('pointerdown',e=>{
   const d=x>r.width/2?1:-1,t=s+d;
   if(x<0||x>r.width||t<0||t>=N)return;
   drag={x0:e.clientX,d,t,w:r.width/2,moved:false,rx:x/r.width,pre:null};
+  const ds=e.target.closest&&e.target.closest('.desc.scrolls');if(ds){drag.ds=ds;drag.y0=e.clientY;drag.st=ds.scrollTop}
   book.setPointerCapture(e.pointerId);
 });
 book.addEventListener('pointermove',e=>{
@@ -369,13 +387,18 @@ book.addEventListener('pointermove',e=>{
   if(!drag)book.style.cursor=(rx>.78&&rx<=1&&s<N-1||rx<.22&&rx>=0&&s>0)?'pointer':'grab';
   if(!drag)return;
   const dx=e.clientX-drag.x0;
+  if(drag.ds&&!drag.pre){
+    const dy=e.clientY-drag.y0;
+    if(drag.mode==='scroll'||(drag.mode!=='flip'&&Math.abs(dy)>5&&Math.abs(dy)>Math.abs(dx))){drag.mode='scroll';drag.moved=true;drag.ds.scrollTop=drag.st-dy;return}
+    if(Math.abs(dx)>6)drag.mode='flip';
+  }
   if(!drag.moved&&Math.abs(dx)<6)return;
   if(!drag.pre){drag.moved=true;drag.pre=prepare(drag.t);drag.a0=drag.pre.from;book.style.cursor='grabbing'}
   setAngle(Math.max(-180,Math.min(0,drag.a0+dx/drag.w*180)));
 });
 function release(){
   if(!drag)return;const g=drag;drag=null;
-  if(!g.pre){if(g.rx>.78&&s<N-1)next();else if(g.rx<.22&&s>0)prev();return}
+  if(!g.pre){if(g.mode==='scroll')return;if(g.rx>.78&&s<N-1)next();else if(g.rx<.22&&s>0)prev();return}
   const m=/rotateY\((-?[\d.]+)deg\)/.exec(leaf.style.transform),a=m?+m[1]:0;
   const prog=g.d>0?-a/180:1+a/180,commit=prog>.3;
   const to=g.d>0?(commit?-180:0):(commit?0:-180);
