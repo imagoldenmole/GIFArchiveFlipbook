@@ -112,7 +112,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;
  .tabs{width:min(100%,820px);flex-direction:row;flex-wrap:nowrap;gap:18px;font-size:12px;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:2px 4px 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
  .tabs::-webkit-scrollbar{display:none}
  .tabs button{flex:none;padding:4px 0}
- .yb .desc{font-size:.9em;line-height:1.55;max-height:9em}
+ .yb .desc{font-size:.9em;line-height:1.55;max-height:none}
 }
 @media(max-width:600px){
  header{padding:13px 16px}
@@ -138,39 +138,39 @@ header{position:relative;z-index:60;flex:none;padding:38px 28px 16px;pointer-eve
 @media(max-width:600px){.gif-tape{--tape-size:16px}.gif-tape .tape-side img{flex-basis:30px;width:30px;height:var(--tape-size)}.gif-tape .left img,.gif-tape .right img{flex-basis:30px;width:var(--tape-size);height:30px}}
 @media(prefers-reduced-motion:reduce){.gif-tape img{animation:none!important}}
 
-/* Mobile: give each half-page enough vertical room and prevent text clipping. */
+/* Mobile: preserve the original book proportions and typography; let the text block flex. */
 @media(max-width:600px){
   main{padding:0 10px 10px;min-height:0}
   .shelf{width:100%;gap:9px}
   .book{
-    --W:min(calc(100vw - 20px),calc((100dvh - 190px)*1.12),520px);
+    --W:min(calc(100vw - 20px),calc((100dvh - 190px)*1.85),820px);
     --stk:8%;
     width:var(--W);
-    height:calc(var(--W)/1.12);
+    height:calc(var(--W)/1.85);
     font-size:max(calc(var(--W)/66),8px);
     padding:1.5%;
   }
   .stack.l,.stack.r{min-width:0}
-  .yb{padding:7% 7% 6%;overflow-y:auto;overscroll-behavior:contain}
-  .yb .era{font-size:.82em;line-height:1.45;overflow-wrap:anywhere}
-  .yb .yr{font-size:5.1em;line-height:.98;letter-spacing:-.055em;margin:auto 0 .35em -.04em;white-space:nowrap}
-  .yb .yr.s{font-size:4.2em}
-  .yb .desc{font-size:.88em;line-height:1.68;max-height:none;overflow-wrap:anywhere;word-break:normal}
-  .yb.cv .yr{font-size:7em}
-  .wp{padding:4%;gap:2%}
-  .cap{font-size:.84em;gap:6px;line-height:1.35}
-  .cap .no{font-size:1.25em;white-space:nowrap}
-  .note,.refp{overflow-y:auto;overscroll-behavior:contain;padding:7% 7% 8%;line-height:1.65}
-  .note p{word-break:normal;overflow-wrap:anywhere;margin-bottom:.9em}
-  .refp ol{gap:1em}
+  .yb{padding:7% 8% 6%;min-height:0;overflow:hidden}
+  .yb .era{flex:0 0 auto;overflow-wrap:anywhere}
+  .yb .yr{flex:0 0 auto;margin:auto 0 .5em -.04em;white-space:nowrap}
+  .yb .desc{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;word-break:normal;line-height:1.75}
+  .wp{padding:4.5%;gap:2.5%}
+  .cap{font-size:.95em;gap:6px;line-height:normal}
+  .cap .no{font-size:1.5em;white-space:nowrap}
+  .note,.refp{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .tabs{max-width:100%;gap:15px}
   .tabs button{font-size:11px}
 }
 @media(max-width:600px) and (max-height:520px){
-  .book{--W:min(calc(100vw - 20px),calc((100dvh - 145px)*1.12),520px)}
+  .book{--W:min(calc(100vw - 20px),calc((100dvh - 145px)*1.85),820px)}
   header{padding-top:22px}
 }
 
+.yb.tight{padding-top:4.5%;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:baseline;column-gap:.55em}
+.yb.tight .yr{order:0;margin:0 0 .4em -.04em;flex:0 0 auto}
+.yb.tight .era{order:1;flex:1 1 4em;min-width:0;font-size:.82em;line-height:1.3;margin:0}
+.yb.tight .desc{order:2;flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -243,10 +243,29 @@ function whiteRaw(i){
 }
 const pageW=()=>$('pr').offsetWidth;
 
-function setPages(L,R){ $('pl').innerHTML=blackPage(L); $('pr').innerHTML=whitePage(R); }
+/* keep the description inside the black page (book size unchanged):
+   tighten line-height -> pull the year up beside the era label -> shrink year -> shrink text */
+function fitText(root){
+  (root||document).querySelectorAll('.yb:not(.cv)').forEach(y=>{
+    const d=y.querySelector('.desc'),yr=y.querySelector('.yr');if(!d||!yr)return;
+    y.classList.remove('tight');d.style.lineHeight='';d.style.fontSize='';yr.style.fontSize='';
+    const over=()=>y.scrollHeight>y.clientHeight+1||d.scrollHeight>d.clientHeight+1||yr.scrollWidth>y.clientWidth*.92;
+    if(!over())return;
+    const lh=v=>{for(let x=v;x>=1.34&&over();x-=.04)d.style.lineHeight=x.toFixed(2)};
+    lh(1.6);if(!over())return;
+    y.classList.add('tight');if(!over())return;
+    const yf=parseFloat(getComputedStyle(yr).fontSize);
+    for(let k=.92;k>=.55&&over();k-=.06)yr.style.fontSize=(yf*k).toFixed(1)+'px';
+    if(!over())return;lh(1.5);
+    const df=parseFloat(getComputedStyle(d).fontSize);
+    for(let k=.96;k>=.76&&over();k-=.03)d.style.fontSize=(df*k).toFixed(2)+'px';
+  });
+}
+function setPages(L,R){ $('pl').innerHTML=blackPage(L); $('pr').innerHTML=whitePage(R); fitText($('pl')); }
 function simpleLeaf(F,B){
   strips=null;
   leaf.innerHTML=`<div class="face front">${whitePage(F)}<div class="shade"></div></div><div class="face back">${blackPage(B)}<div class="shade"></div></div>`;
+  fitText(leaf);
 }
 // bendable leaf: n nested strips
 const NS=14;
@@ -258,6 +277,7 @@ function bendLeaf(F,B){
     html=i===NS-1?inner:inner.replace('@@',html);
   }
   leaf.innerHTML=html;
+  fitText(leaf);
   strips=[...leaf.querySelectorAll('.st')];
   strips.forEach(s=>s.querySelectorAll('.sf img.main,.sb img.main').forEach(()=>{}));
 }
@@ -286,6 +306,8 @@ function ui(){
   const cur=s?(D[s].ref?'ref':D[s].era):'cover';
   document.querySelectorAll('.tabs button').forEach(t=>t.setAttribute('aria-current',t.dataset.k===cur));
 }
+addEventListener('resize',()=>fitText(document));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitText(document));
 function idle(){
   setPages(s,s+1);$('pr').classList.toggle('mask',!!(D[s]&&D[s].dark));simpleLeaf(s,s+1);setAngle(0);thickness();ui();
   const n=D[s+2];if(n&&n.file){const im=new Image();im.src='gifs/'+encodeURI(n.file)}
